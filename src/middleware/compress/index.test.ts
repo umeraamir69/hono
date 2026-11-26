@@ -435,6 +435,24 @@ describe('Compress Middleware', () => {
       const decompressed = await decompressResponse(res)
       expect(decompressed).toBe('Custom NotFound')
     })
+
+    it('should not keep Content-Encoding when onError replaces a compressed body', async () => {
+      const app = new Hono()
+      app.onError((_err, c) => c.json({ error: 'failed' }, 500))
+      app.use(async (_c, next) => {
+        await next()
+        throw new Error('failed after the route responded')
+      })
+      app.use('*', compress())
+      app.get('/', (c) => c.text('x'.repeat(4096)))
+
+      const res = await app.request('/', {
+        headers: { 'Accept-Encoding': 'gzip' },
+      })
+      expect(res.status).toBe(500)
+      expect(res.headers.get('Content-Encoding')).toBeNull()
+      expect(await res.json()).toEqual({ error: 'failed' })
+    })
   })
 
   describe('Encoding Option', () => {

@@ -415,7 +415,9 @@ export class Context<
     if (this.#res && _res) {
       _res = createResponseInstance(_res.body, _res)
       for (const [k, v] of this.#res.headers.entries()) {
-        if (k === 'content-type') {
+        // A replaced body is not the compressed bytes that set Content-Encoding /
+        // Content-Length. Do not copy those from the previous response.
+        if (k === 'content-type' || k === 'content-encoding' || k === 'content-length') {
           continue
         }
         if (k === 'set-cookie') {
@@ -612,6 +614,12 @@ export class Context<
     headers?: HeaderRecord
   ): Response {
     let responseHeaders = this.#res ? new Headers(this.#res.headers) : this.#preparedHeaders
+    // Replacing the body: drop encoding/length from the previous response so a
+    // fresh JSON/text error body is not advertised as gzip/deflate.
+    if (this.#res && responseHeaders) {
+      responseHeaders.delete('content-encoding')
+      responseHeaders.delete('content-length')
+    }
 
     if (typeof arg === 'object' && arg.headers) {
       responseHeaders ??= new Headers()
