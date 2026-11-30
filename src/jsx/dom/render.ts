@@ -776,6 +776,11 @@ const replaceContainer = (node: NodeObject, from: DocumentFragment, to: Containe
 }
 
 const updateSync = (context: Context, node: NodeObject): void => {
+  // Unmounted components stay removed. Clearing `a` here let a later state
+  // update reinsert the old DOM after navigation.
+  if (node.a) {
+    return
+  }
   node[DOM_STASH][2]?.forEach(([c, v]) => {
     c.values.push(v)
   })
@@ -785,7 +790,6 @@ const updateSync = (context: Context, node: NodeObject): void => {
     return
   }
   if (node.a) {
-    delete node.a
     return
   }
   node[DOM_STASH][2]?.forEach(([c]) => {

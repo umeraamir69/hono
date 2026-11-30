@@ -3762,3 +3762,39 @@ describe('default export', () => {
     })
   })
 })
+
+describe('unmounted component late updates', () => {
+  /**
+   * @see https://github.com/honojs/hono/issues/5683
+   */
+  it('does not reinsert an unmounted component after late state updates', () => {
+    const dom = new JSDOM('<html><body><div id="root"></div></body></html>', {
+      runScripts: 'dangerously',
+    })
+    global.document = dom.window.document
+    global.HTMLElement = dom.window.HTMLElement
+    global.Text = dom.window.Text
+    const root = document.getElementById('root') as HTMLElement
+
+    let leave!: () => void
+    let updateOld!: (count: number) => void
+
+    const OldScreen = () => {
+      const [count, setCount] = useState(0)
+      updateOld = setCount
+      return <main>Old {count}</main>
+    }
+
+    const App = () => {
+      const [left, setLeft] = useState(false)
+      leave = () => setLeft(true)
+      return left ? <main>Current</main> : <OldScreen />
+    }
+
+    render(<App />, root)
+    flushSync(leave)
+    flushSync(() => updateOld(1))
+    flushSync(() => updateOld(2))
+    expect(root.innerHTML).toBe('<main>Current</main>')
+  })
+})
