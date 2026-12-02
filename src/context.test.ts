@@ -591,6 +591,31 @@ describe('Pass a ResponseInit to respond methods', () => {
     expect(cookies.includes('response=1; Path=/')).toBe(true)
   })
 
+  /**
+   * @see https://github.com/honojs/hono/issues/5691
+   */
+  it('c.json() headers argument should append Set-Cookie instead of replacing', async () => {
+    setCookie(c, 'session', 'abc')
+    const res = c.json({ ok: true }, 200, { 'Set-Cookie': 'theme=dark' })
+    const cookies = res.headers.getSetCookie()
+    expect(cookies.includes('session=abc; Path=/')).toBe(true)
+    expect(cookies.includes('theme=dark')).toBe(true)
+    expect(cookies).toHaveLength(2)
+  })
+
+  /**
+   * @see https://github.com/honojs/hono/issues/5691
+   */
+  it('c.json() array Set-Cookie should append instead of replacing', async () => {
+    setCookie(c, 'session', 'abc')
+    const res = c.json({ ok: true }, 200, { 'Set-Cookie': ['a=1', 'b=2'] })
+    const cookies = res.headers.getSetCookie()
+    expect(cookies.includes('session=abc; Path=/')).toBe(true)
+    expect(cookies.includes('a=1')).toBe(true)
+    expect(cookies.includes('b=2')).toBe(true)
+    expect(cookies).toHaveLength(3)
+  })
+
   it('c.text()', async () => {
     const originalResponse = new Response(JSON.stringify({ foo: 'bar' }))
     const res = c.text('foo', originalResponse)
