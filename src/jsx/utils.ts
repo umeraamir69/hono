@@ -184,11 +184,17 @@ export const styleObjectForEach = (
     }
     let value: string
     if (typeof v === 'number') {
-      value = !key.match(
-        /^(?:a|border-im|column(?:-c|s)|flex(?:$|-[^b])|grid-(?!.*gap)(?:ar|[^a])|font-w|li|or|sca|st|ta|wido|z)|ty$/
-      )
-        ? `${v}px`
-        : `${v}`
+      // Custom properties are never suffixed with px; vendor-prefixed unitless
+      // properties (e.g. -webkit-line-clamp) are matched without the prefix.
+      // See: https://github.com/honojs/hono/issues/5694
+      const unprefixed = key.replace(/^-(?:webkit|moz|ms|o)-/, '')
+      value =
+        key.startsWith('--') ||
+        unprefixed.match(
+          /^(?:a|border-im|column(?:-c|s)|flex(?:$|-[^b])|grid-(?!.*gap)(?:ar|[^a])|font-w|li|or|sca|st|ta|wido|z)|ty$/
+        )
+          ? `${v}`
+          : `${v}px`
     } else if (typeof v === 'string') {
       if (hasUnsafeStyleValue(v)) {
         continue

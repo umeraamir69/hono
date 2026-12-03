@@ -218,6 +218,25 @@ describe('styleObjectForEach', () => {
     })
   })
 
+  /**
+   * @see https://github.com/honojs/hono/issues/5694
+   */
+  describe('Should not append px to CSS custom properties and prefixed unitless properties', () => {
+    it('leaves custom properties unitless', () => {
+      const fn = vi.fn()
+      styleObjectForEach({ '--columns': 3 }, fn)
+      expect(fn).toBeCalledWith('--columns', '3')
+      expect(fn).not.toBeCalledWith('--columns', '3px')
+    })
+
+    it('keeps vendor-prefixed unitless properties unitless', () => {
+      const fn = vi.fn()
+      styleObjectForEach({ WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }, fn)
+      expect(fn).toBeCalledWith('-webkit-line-clamp', '2')
+      expect(fn).toBeCalledWith('-webkit-box-orient', 'vertical')
+    })
+  })
+
   describe('Should skip values containing ";" to prevent CSS injection', () => {
     it('skips a value with ";"', () => {
       const fn = vi.fn()
